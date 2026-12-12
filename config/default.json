@@ -1,0 +1,80 @@
+{
+  "seed": 42,
+  "data": {
+    "primaryPath": "data/hinglish.csv",
+    "fallbackPath": "data/sample.csv",
+    "splitsDir": "data/splits",
+    "splitRatios": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "classes": ["Positive", "Negative", "Neutral"],
+    "labelMapping": {
+      "positive": "Positive",
+      "pos": "Positive",
+      "1": "Positive",
+      "negative": "Negative",
+      "neg": "Negative",
+      "-1": "Negative",
+      "neutral": "Neutral",
+      "neu": "Neutral",
+      "0": "Neutral"
+    }
+  },
+  "preprocessing": {
+    "normalize": true,
+    "lowercase": true,
+    "maxRepeatedChars": 2,
+    "preserveNegation": ["nahi", "na", "mat", "not", "no", "never", "nahin"]
+  },
+  "features": {
+    "ngramRange": [1, 2],
+    "minDf": 1,
+    "maxFeatures": 15000,
+    "sublinearTf": true
+  },
+  "models": {
+    "dir": "models",
+    "logreg": {
+      "learningRate": 0.25,
+      "epochs": 250,
+      "l2": 0.0005,
+      "batchSize": 16
+    },
+    "svm": {
+      "learningRate": 0.1,
+      "epochs": 250,
+      "l2": 0.0005
+    },
+    "lstm": {
+      "maxVocabSize": 5000,
+      "maxLen": 40,
+      "embeddingDim": 32,
+      "lstmUnits": 32,
+      "dropout": 0.2,
+      "learningRate": 0.005,
+      "epochs": 25,
+      "batchSize": 16,
+      "patience": 4
+    },
+    "transformer": {
+      "modelId": "onnx-community/twitter-xlm-roberta-base-sentiment-ONNX",
+      "dtype": "q8",
+      "batchSize": 16,
+      "cacheDir": ".cache/transformers",
+      "labelMapping": {
+        "positive": "Positive",
+        "label_2": "Positive",
+        "neutral": "Neutral",
+        "label_1": "Neutral",
+        "negative": "Negative",
+        "label_0": "Negative"
+      }
+    }
+  },
+  "resultsDir": "results",
+  "server": {
+    "port": 3000
+  }
+}

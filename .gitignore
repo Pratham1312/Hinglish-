@@ -1,0 +1,8 @@
+node_modules/
+.cache/
+models/
+results/
+data/splits/
+data/hinglish.csv
+*.log
+.DS_Store
