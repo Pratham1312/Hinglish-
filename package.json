@@ -10,6 +10,7 @@
   "scripts": {
     "prepare": "node src/cli/prepare.js",
     "prepare:sentimix": "node scripts/prepare-sentimix.js",
+    "build": "npm run prepare && npm run train",
     "train": "node src/cli/train.js",
     "evaluate": "node src/cli/evaluate.js",
     "predict": "node src/cli/predict.js",

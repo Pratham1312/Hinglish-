@@ -1,6 +1,14 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { loadConfig, resolveProjectPath } from './config.js';
+import {
+  loadAndCleanDataset,
+  loadSplits,
+  resolveDatasetPath,
+  saveSplits,
+  stratifiedSplit,
+} from './data.js';
 import { preprocessText } from './preprocess.js';
 import { LogisticRegressionModel } from './models/logreg.js';
 import { LinearSvmModel } from './models/svm.js';
@@ -17,14 +25,48 @@ app.use(express.static(resolveProjectPath('public')));
 // Lazy-load and cache available models in memory
 let cachedModels = null;
 
+function ensureBaselineModelsExist() {
+  const trainCsv = path.join(resolveProjectPath(config.data.splitsDir), 'train.csv');
+  if (!fs.existsSync(trainCsv)) {
+    const datasetPath = resolveDatasetPath(null, config);
+    const { rows } = loadAndCleanDataset(datasetPath, config);
+    const splits = stratifiedSplit(
+      rows,
+      config.data.splitRatios,
+      config.seed,
+      config.data.classes
+    );
+    saveSplits(splits, config.data.splitsDir, {
+      sourceFile: path.basename(datasetPath),
+      seed: config.seed,
+    });
+  }
+
+  const { train, val } = loadSplits(config.data.splitsDir, config);
+  const logreg = new LogisticRegressionModel();
+  logreg.train(train, val);
+  logreg.save(config.models.dir);
+
+  const svm = new LinearSvmModel();
+  svm.train(train, val);
+  svm.save(config.models.dir);
+
+  return { logreg, svm };
+}
+
 async function getLoadedModels() {
   if (cachedModels) return cachedModels;
 
   const models = [];
-  const logreg = LogisticRegressionModel.load(config.models.dir);
-  if (logreg) models.push({ name: 'logreg', instance: logreg });
+  let logreg = LogisticRegressionModel.load(config.models.dir);
+  let svm = LinearSvmModel.load(config.models.dir);
 
-  const svm = LinearSvmModel.load(config.models.dir);
+  if (!logreg && !svm) {
+    console.log('No saved baseline models found; training LogReg and SVM on startup...');
+    ({ logreg, svm } = ensureBaselineModelsExist());
+  }
+
+  if (logreg) models.push({ name: 'logreg', instance: logreg });
   if (svm) models.push({ name: 'svm', instance: svm });
 
   const lstm = await LstmModel.load(config.models.dir);
